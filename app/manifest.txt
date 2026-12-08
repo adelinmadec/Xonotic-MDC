@@ -1,6 +1,6 @@
 NAME=Xonotic
 VERSION=0.8.6
-TYPE=NATIVE
-ENTRY=launch.sh
+TYPE=PYTHON
+ENTRY=launch.py
 DESCRIPTION=Xonotic arena FPS - complete offline game package
 CATEGORY=Games
