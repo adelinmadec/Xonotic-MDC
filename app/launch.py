@@ -14,6 +14,21 @@ UI_FILE = APP_DIR / "ui" / "index.html"
 ENGINE = APP_DIR / "xonotic-local-sdl"
 FALLBACK = APP_DIR / "xonotic-linux-sdl.sh"
 
+# Conservative defaults for older integrated GPUs and 4 GB systems.
+# They are ordinary Xonotic cvars and can be changed later in the game menu.
+PERFORMANCE_ARGS = [
+    "+set", "cl_maxfps", "60",
+    "+set", "vid_vsync", "0",
+    "+set", "r_shadow_realtime_world", "0",
+    "+set", "r_shadow_realtime_dlight", "0",
+    "+set", "r_hdr", "0",
+    "+set", "r_bloom", "0",
+    "+set", "r_motionblur", "0",
+    "+set", "r_coronas", "0",
+    "+set", "cl_particles_quality", "0.5",
+    "+set", "cl_decals", "0",
+]
+
 class XonoticLauncher:
     def __init__(self):
         self.process = None
@@ -66,8 +81,9 @@ class XonoticLauncher:
         else:
             self.set_status("Moteur Xonotic introuvable dans ce paquet.")
             return
+        command.extend(PERFORMANCE_ARGS)
         self.window.hide()
-        self.set_status("Xonotic est en cours d'exécution…")
+        self.set_status("Xonotic démarre avec le profil performances…")
         log_path = Path.home() / ".xonotic-genios.log"
         self.log_stream = open(log_path, "ab")
         try:
