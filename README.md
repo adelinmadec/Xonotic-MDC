@@ -20,7 +20,7 @@ Run **Build Xonotic.MDC** from the Actions tab, or push a change to `main`. The 
 
 ## GeniOS compatibility
 
-The package manifest declares `TYPE=NATIVE` and `ENTRY=launch.sh`. GeniOS' MDC engine must include native executable runtime support and the large-archive limits from the companion GeniOS change.
+The package manifest declares `TYPE=PYTHON` and `ENTRY=launch.py`. The GTK/WebKit launcher displays the HTML/CSS/JS interface and starts the locally bundled native SDL engine through its JavaScript bridge. GeniOS already supplies Python, GTK and WebKit; the companion MDC engine change supplies the large-archive limits and preserves executable bits.
 
 Target: GeniOS Linux x86-64 with SDL2, OpenGL 2.1+, libcurl, libpng, libvorbisfile and a sufficiently recent glibc. Xonotic upstream lists 4 GB RAM as the minimum.
 
