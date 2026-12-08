@@ -44,8 +44,13 @@ jobs:
       - name: Build self-contained GeniOS MDC package
         run: |
           python3 scripts/build_mdc.py build/unpacked dist/Xonotic.MDC
-          sha512sum dist/Xonotic.MDC > dist/Xonotic.MDC.sha512
           ls -lh dist/
+
+      - name: Validate package with the GeniOS MDC engine
+        run: |
+          curl -fL --retry 5 https://raw.githubusercontent.com/adelinmadec/GeniOS/9eee8e850163c75a21e1557261ef230753a060e5/genios/mdc-engine/genios_mdc.py -o build/genios_mdc.py
+          python3 scripts/test_genios_compat.py dist/Xonotic.MDC build/genios_mdc.py
+          sha512sum dist/Xonotic.MDC > dist/Xonotic.MDC.sha512
 
       - name: Publish offline MDC package
         uses: actions/upload-artifact@v4
