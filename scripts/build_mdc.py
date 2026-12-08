@@ -31,10 +31,15 @@ def main() -> None:
     entries = []
     total = 0
     for path in sorted(game_root.rglob("*")):
+        rel_path = path.relative_to(game_root)
+        # The macOS app bundle contains framework symlinks and is irrelevant to
+        # this Linux x86-64 GeniOS package.
+        if rel_path.parts and rel_path.parts[0] == "Xonotic.app":
+            continue
         if path.is_symlink():
-            raise SystemExit(f"Symlink not supported in package: {path}")
+            raise SystemExit(f"Unexpected symlink outside macOS bundle: {path}")
         if path.is_file():
-            rel = path.relative_to(game_root).as_posix()
+            rel = rel_path.as_posix()
             size = path.stat().st_size
             if size > MAX_SINGLE:
                 raise SystemExit(f"File exceeds GeniOS MDC per-file limit: {rel}")
