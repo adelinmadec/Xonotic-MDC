@@ -32,7 +32,7 @@ with zipfile.ZipFile(package_path, "r") as archive:
         raise SystemExit("Package does not declare TYPE=NATIVE")
     if manifest.get("ENTRY") != "launch.sh":
         raise SystemExit("Package entrypoint is not launch.sh")
-    required = {"manifest.txt", "launch.sh", "xonotic-local-sdl", "xonotic-linux-sdl.sh"}
+    required = {"manifest.txt", "launch.py", "launch.sh", "xonotic-local-sdl", "xonotic-linux-sdl.sh"}
     missing = required - names
     if missing:
         raise SystemExit(f"Package is missing required files: {sorted(missing)}")
