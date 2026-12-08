@@ -1,0 +1,59 @@
+name: Build Xonotic.MDC
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - name: Checkout packaging repository
+        uses: actions/checkout@v4
+
+      - name: Install Xonotic build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential automake libtool libgmp-dev libjpeg-dev libsdl2-dev libxpm-dev zlib1g-dev libcurl4-openssl-dev libpng-dev libvorbis-dev libfreetype6-dev unzip zip python3
+
+      - name: Download official Xonotic 0.8.6 release
+        run: |
+          mkdir -p build
+          curl -fL --retry 5 --retry-delay 3 https://dl.xonotic.org/xonotic-0.8.6.zip -o build/xonotic-0.8.6.zip
+          curl -fL --retry 5 --retry-delay 3 https://dl.xonotic.org/xonotic-0.8.6.sha512 -o build/xonotic-0.8.6.sha512
+          grep ' xonotic-0.8.6.zip$' build/xonotic-0.8.6.sha512 > build/checksum.txt
+          (cd build && sha512sum -c checksum.txt)
+
+      - name: Extract complete game
+        run: |
+          mkdir -p build/unpacked
+          unzip -q build/xonotic-0.8.6.zip -d build/unpacked
+
+      - name: Compile Linux SDL client from included source
+        run: |
+          GAME_ROOT="$(dirname "$(find "$PWD/build/unpacked" -name xonotic-linux-sdl.sh -print -quit)")"
+          test -n "$GAME_ROOT"
+          cd "$GAME_ROOT"
+          make -j2 client
+
+      - name: Build self-contained GeniOS MDC package
+        run: |
+          python3 scripts/build_mdc.py build/unpacked dist/Xonotic.MDC
+          sha512sum dist/Xonotic.MDC > dist/Xonotic.MDC.sha512
+          ls -lh dist/
+
+      - name: Publish offline MDC package
+        uses: actions/upload-artifact@v4
+        with:
+          name: Xonotic-MDC-offline
+          path: |
+            dist/Xonotic.MDC
+            dist/Xonotic.MDC.sha512
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
