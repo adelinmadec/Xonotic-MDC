@@ -36,15 +36,20 @@ def main() -> None:
         # this Linux x86-64 GeniOS package.
         if rel_path.parts and rel_path.parts[0] == "Xonotic.app":
             continue
+        source_path = path
         if path.is_symlink():
-            raise SystemExit(f"Unexpected symlink outside macOS bundle: {path}")
-        if path.is_file():
+            # GeniOS .MDC deliberately rejects symlink entries. Resolve safe
+            # in-tree file links and store their target bytes as regular files.
+            source_path = path.resolve(strict=True)
+            if not source_path.is_relative_to(game_root):
+                raise SystemExit(f"Symlink escapes the Xonotic package root: {path}")
+        if source_path.is_file():
             rel = rel_path.as_posix()
-            size = path.stat().st_size
+            size = source_path.stat().st_size
             if size > MAX_SINGLE:
                 raise SystemExit(f"File exceeds GeniOS MDC per-file limit: {rel}")
             total += size
-            entries.append((path, rel))
+            entries.append((source_path, rel))
     # Add GeniOS app metadata and a local-only launcher.
     app_dir = Path(__file__).resolve().parents[1] / "app"
     for rel in ("manifest.txt", "launch.sh", "ui/index.html", "ui/styles.css", "ui/app.js"):
