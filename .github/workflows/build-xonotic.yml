@@ -39,7 +39,7 @@ jobs:
           GAME_ROOT="$(dirname "$(find "$PWD/build/unpacked" -name xonotic-linux-sdl.sh -print -quit)")"
           test -n "$GAME_ROOT"
           cd "$GAME_ROOT"
-          make -j2 client
+          make -j2 CFLAGS= client
 
       - name: Build self-contained GeniOS MDC package
         run: |
