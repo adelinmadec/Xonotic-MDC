@@ -31,3 +31,6 @@ The packaged launcher only starts the local game. It does not run the updater or
 ## Upstream
 
 Xonotic is free/open-source software under GPL-3.0-or-later. The game and its original license notices remain in the packaged upstream tree. This repository contains only the GeniOS packaging and integration glue.
+
+
+Build pipeline initialized on the default branch; see GitHub Actions for the latest package build status.
