@@ -52,7 +52,7 @@ def main() -> None:
             entries.append((source_path, rel))
     # Add GeniOS app metadata and a local-only launcher.
     app_dir = Path(__file__).resolve().parents[1] / "app"
-    for rel in ("manifest.txt", "launch.sh", "ui/index.html", "ui/styles.css", "ui/app.js"):
+    for rel in ("manifest.txt", "launch.sh", "launch.py", "ui/index.html", "ui/styles.css", "ui/app.js"):
         path = app_dir / rel
         entries.append((path, rel))
         total += path.stat().st_size
