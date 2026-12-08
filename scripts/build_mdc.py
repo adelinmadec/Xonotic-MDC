@@ -71,7 +71,8 @@ def main() -> None:
             info.external_attr = (stat.S_IMODE(mode) & 0o777) << 16
             if rel == "launch.sh":
                 info.external_attr = (0o755 << 16)
-            zf.write(path, info)
+            with path.open("rb") as source, zf.open(info, "w", force_zip64=True) as target:
+                shutil.copyfileobj(source, target, length=8 * 1024 * 1024)
     with zipfile.ZipFile(output, "r") as zf:
         names = set(zf.namelist())
         required = {"manifest.txt", "launch.sh", "xonotic-linux-sdl.sh"}
