@@ -34,6 +34,11 @@ jobs:
           mkdir -p build/unpacked
           unzip -q build/xonotic-0.8.6.zip -d build/unpacked
 
+      - name: Audit PK3 contents for safe size optimization
+        run: |
+          GAME_ROOT="$(dirname "$(find "$PWD/build/unpacked" -name xonotic-linux-sdl.sh -print -quit)")"
+          python3 scripts/audit_pk3.py "$GAME_ROOT"
+
       - name: Compile optimized generic Linux SDL client
         run: |
           GAME_ROOT="$(dirname "$(find "$PWD/build/unpacked" -name xonotic-linux-sdl.sh -print -quit)")"
@@ -50,7 +55,7 @@ jobs:
 
       - name: Check launcher and packaging scripts
         run: |
-          python3 -m py_compile app/launch.py scripts/build_mdc.py scripts/test_genios_compat.py
+          python3 -m py_compile app/launch.py scripts/build_mdc.py scripts/audit_pk3.py scripts/test_genios_compat.py
           sh -n app/launch.sh
 
       - name: Build self-contained GeniOS MDC package
@@ -71,6 +76,7 @@ jobs:
           path: |
             dist/Xonotic.MDC
             dist/Xonotic.MDC.sha512
+            dist/PK3-AUDIT.txt
           compression-level: 0
           if-no-files-found: error
           retention-days: 14
