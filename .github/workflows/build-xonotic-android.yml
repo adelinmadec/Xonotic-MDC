@@ -1,0 +1,80 @@
+name: Build Xonotic Android MDC
+
+on:
+  push:
+    branches: [android-genios-apk]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-android-mdc:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - name: Checkout Android packaging branch
+        uses: actions/checkout@v4
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential make python3 unzip zip
+
+      - name: Install Emscripten
+        uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: 3.1.64
+          actions-cache-folder: emsdk-cache
+
+      - name: Download and verify official Xonotic 0.8.6
+        run: |
+          mkdir -p build
+          curl -fL --retry 5 --retry-delay 3 https://dl.xonotic.org/xonotic-0.8.6.zip -o build/xonotic-0.8.6.zip
+          curl -fL --retry 5 --retry-delay 3 https://dl.xonotic.org/xonotic-0.8.6.sha512 -o build/xonotic-0.8.6.sha512
+          grep ' xonotic-0.8.6.zip$' build/xonotic-0.8.6.sha512 > build/checksum.txt
+          (cd build && sha512sum -c checksum.txt)
+          mkdir -p build/unpacked
+          unzip -q build/xonotic-0.8.6.zip -d build/unpacked
+
+      - name: Stage Xonotic assets for the embedded WebAssembly runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          GAME_ROOT="$(dirname "$(find "$PWD/build/unpacked" -name xonotic-linux-sdl.sh -print -quit)")"
+          DP_ROOT="$(find "$GAME_ROOT" -type f -iname makefile -path '*/darkplaces/makefile' -printf '%h\n' -quit)"
+          test -n "$GAME_ROOT"
+          test -n "$DP_ROOT"
+          test -d "$GAME_ROOT/data"
+          mkdir -p "$DP_ROOT/wasm/preload/xonotic/data"
+          cp "$GAME_ROOT"/data/*.pk3 "$DP_ROOT/wasm/preload/xonotic/data/"
+          echo "GAME_ROOT=$GAME_ROOT" >> "$GITHUB_ENV"
+          echo "DP_ROOT=$DP_ROOT" >> "$GITHUB_ENV"
+
+      - name: Compile standalone Xonotic WebAssembly engine
+        run: |
+          set -e
+          source "$EMSDK/emsdk_env.sh"
+          cd "$DP_ROOT"
+          make clean || true
+          make -j2 DP_MAKE_TARGET=wasm emscripten-standalone
+          find . -maxdepth 3 -type f \( -name '*wasm*.html' -o -name '*wasm*.js' -o -name '*.wasm' \) -print
+
+      - name: Package and validate Android-friendly MDC
+        run: |
+          python3 -m py_compile scripts/build_android_mdc.py scripts/test_android_mdc.py
+          python3 scripts/build_android_mdc.py "$DP_ROOT" dist/Xonotic-Android.MDC
+          python3 scripts/test_android_mdc.py dist/Xonotic-Android.MDC
+          sha512sum dist/Xonotic-Android.MDC > dist/Xonotic-Android.MDC.sha512
+          ls -lh dist/
+
+      - name: Upload Android MDC test package
+        uses: actions/upload-artifact@v4
+        with:
+          name: Xonotic-Android-MDC
+          path: |
+            dist/Xonotic-Android.MDC
+            dist/Xonotic-Android.MDC.sha512
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
