@@ -105,7 +105,6 @@ def main() -> None:
         for path, rel in entries:
             info = zipfile.ZipInfo(rel)
             info.compress_type = zipfile.ZIP_STORED if path.suffix.lower() in stored_suffixes else zipfile.ZIP_DEFLATED
-            info.compresslevel = 9
             info.external_attr = (stat.S_IMODE(path.stat().st_mode) & 0o777) << 16
             if rel == "launch.sh":
                 info.external_attr = (0o755 << 16)
