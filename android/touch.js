@@ -9,10 +9,11 @@
   frame.addEventListener("error",()=>{error.hidden=false;});
   function target(){return doc&& (doc.querySelector("canvas")||doc.body);}
   function key(code,down){if(!win||!doc)return;const el=target();if(!el)return;const keyName=code===" "?" ":code==="CTRL"?"Control":code==="SHIFT"?"Shift":code;const keyCode=keyName===" " ?32:keyName==="Control"?17:keyName==="Shift"?16:keyName.length===1?keyName.toUpperCase().charCodeAt(0):0;const ev=new win.KeyboardEvent(down?"keydown":"keyup",{key:keyName,code:keyName===" "?"Space":keyName==="Control"?"ControlLeft":keyName==="Shift"?"ShiftLeft":"Key"+keyName.toUpperCase(),keyCode,which:keyCode,bubbles:true,cancelable:true});el.dispatchEvent(ev);};
-  document.querySelectorAll("[data-key]").forEach(btn=>{
-    const k=btn.dataset.key;
-    btn.addEventListener("pointerdown",e=>{e.preventDefault();btn.setPointerCapture(e.pointerId);key(k,true);});
-    ["pointerup","pointercancel","lostpointercapture"].forEach(type=>btn.addEventListener(type,()=>key(k,false)));
+  function mouseButton(button,down){if(!win||!doc)return;const el=target();if(!el)return;const r=el.getBoundingClientRect();el.dispatchEvent(new win.MouseEvent(down?"mousedown":"mouseup",{bubbles:true,cancelable:true,button,buttons:down?1:0,clientX:r.left+r.width*.75,clientY:r.top+r.height*.5}));}
+  document.querySelectorAll("[data-key],[data-mouse]").forEach(btn=>{
+    const k=btn.dataset.key, mouse=btn.dataset.mouse;
+    btn.addEventListener("pointerdown",e=>{e.preventDefault();btn.setPointerCapture(e.pointerId);if(mouse!==undefined)mouseButton(Number(mouse),true);else key(k,true);});
+    ["pointerup","pointercancel","lostpointercapture"].forEach(type=>btn.addEventListener(type,()=>{if(mouse!==undefined)mouseButton(Number(mouse),false);else key(k,false);}));
   });
   const zone=document.getElementById("stick-zone"),base=document.getElementById("stick-base"),knob=document.getElementById("stick-knob");
   const held=new Set();let stickId=null;
