@@ -1,0 +1,7 @@
+NAME=Xonotic Android
+VERSION=0.8.6-android-experimental
+TYPE=HTML
+ENTRY=index.html
+DESCRIPTION=Xonotic WebAssembly edition with touchscreen controls for GeniOS APK
+CATEGORY=Games
+ORIENTATION=LANDSCAPE
