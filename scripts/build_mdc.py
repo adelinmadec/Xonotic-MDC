@@ -63,10 +63,14 @@ def main() -> None:
 
     if output.exists():
         output.unlink()
-    with zipfile.ZipFile(output, "w", allowZip64=True, compression=zipfile.ZIP_STORED) as zf:
+    with zipfile.ZipFile(output, "w", allowZip64=True, compression=zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
+        # Xonotic .pk3 files are already ZIP archives; recompressing them wastes
+        # CPU and can increase size. Keep media/archives and native binaries
+        # stored, while deflating text/config/script files to reduce the MDC.
+        already_compressed = {".pk3", ".zip", ".jpg", ".jpeg", ".png", ".webp", ".ogg", ".mp3", ".mp4", ".7z", ".gz", ".xz", ".so", ".dll", ".exe"}
         for path, rel in entries:
             info = zipfile.ZipInfo(rel)
-            info.compress_type = zipfile.ZIP_STORED
+            info.compress_type = zipfile.ZIP_STORED if path.suffix.lower() in already_compressed else zipfile.ZIP_DEFLATED
             mode = path.stat().st_mode
             info.external_attr = (stat.S_IMODE(mode) & 0o777) << 16
             if rel == "launch.sh":
