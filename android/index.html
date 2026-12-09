@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#050a12">
+<title>Xonotic · GeniOS Android</title>
+<link rel="stylesheet" href="touch.css">
+</head>
+<body>
+<div id="loading"><div class="logo">XONOTIC</div><p>PRÉPARATION DU MOTEUR 3D…</p><small>Version Android expérimentale · GeniOS MDC</small></div>
+<iframe id="engine" src="engine.html" allow="autoplay; fullscreen; gamepad" title="Moteur Xonotic"></iframe>
+<div id="touch-ui" aria-label="Commandes tactiles">
+  <div id="stick-zone"><div id="stick-base"><div id="stick-knob"></div></div></div>
+  <div id="look-zone" aria-label="Glisser pour regarder"></div>
+  <div class="buttons">
+    <button data-key=" " class="jump">SAUT</button>
+    <button data-key="CTRL" class="fire">TIR</button>
+    <button data-key="SHIFT">COURIR</button>
+    <button data-key="e">UTILISER</button>
+    <button data-key="1">1</button><button data-key="2">2</button><button data-key="3">3</button>
+  </div>
+  <button id="toggle-controls" type="button">◉</button>
+</div>
+<div id="error" hidden>Le moteur WebAssembly ne s'est pas chargé. Vérifie que le paquet est complet et que WebView autorise WebAssembly.</div>
+<script src="touch.js"></script>
+</body>
+</html>
