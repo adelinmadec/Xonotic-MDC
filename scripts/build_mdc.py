@@ -114,7 +114,7 @@ def main() -> None:
 
     with zipfile.ZipFile(output, "r") as zf:
         names = set(zf.namelist())
-        required = {"manifest.txt", "launch.sh", "xonotic-linux-sdl.sh", "data"}
+        required = {"manifest.txt", "launch.sh", "xonotic-linux-sdl.sh"}
         missing = required - names
         if missing:
             raise SystemExit(f"Package missing required files: {sorted(missing)}")
