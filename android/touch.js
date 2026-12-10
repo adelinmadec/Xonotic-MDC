@@ -31,6 +31,24 @@
   document.getElementById("toggle-controls").addEventListener("click",()=>document.body.classList.toggle("controls-hidden"));
   document.addEventListener("contextmenu",e=>e.preventDefault());
   document.addEventListener("visibilitychange",()=>{if(document.hidden){held.forEach(k=>key(k,false));held.clear();}});
-  // Ask the browser engine to enter immersive landscape when the WebView permits it.
-  document.addEventListener("click",()=>{if(screen.orientation&&screen.orientation.lock)screen.orientation.lock("landscape").catch(()=>{});},{once:true});
+  // Request landscape on the first real user gesture. Some Android WebViews
+  // require fullscreen/user activation before accepting screen.orientation.lock().
+  let orientationRequested=false;
+  async function requestLandscape(){
+    if(orientationRequested)return;
+    orientationRequested=true;
+    try {
+      if(document.documentElement.requestFullscreen && !document.fullscreenElement)
+        await document.documentElement.requestFullscreen();
+    } catch (_) {}
+    try {
+      if(screen.orientation && typeof screen.orientation.lock==="function")
+        await screen.orientation.lock("landscape");
+    } catch (_) {
+      // The host launcher may own orientation; manifest.txt also declares LANDSCAPE.
+    }
+  }
+  ["pointerdown","touchstart","click"].forEach(type=>{
+    document.addEventListener(type,requestLandscape,{once:true,passive:true});
+  });
 })();
