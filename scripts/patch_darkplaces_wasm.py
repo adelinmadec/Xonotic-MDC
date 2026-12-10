@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Apply the small GLES2/WebAssembly compatibility adjustments needed by DarkPlaces."""
+"""Apply GLES2/WebAssembly compatibility guards to the current DarkPlaces source."""
 from pathlib import Path
 import sys
 
@@ -10,31 +10,45 @@ root = Path(sys.argv[1])
 source = root / "gl_backend.c"
 text = source.read_text()
 
-callback_start = "static void GLAPIENTRY GL_DebugOutputCallback("
-callback_end = "\n#define BACKENDACTIVECHECK"
-if callback_start not in text or callback_end not in text:
-    raise SystemExit("DarkPlaces GL debug callback layout changed; refusing an unsafe patch")
-start = text.index(callback_start)
-end = text.index(callback_end, start)
-callback = text[start:end]
-if not callback.startswith("#ifndef USE_GLES2"):
-    text = text[:start] + "#ifndef USE_GLES2\n" + callback + "\n#endif // !USE_GLES2\n" + text[end:]
+def guard_region(data, start_marker, end_marker, label):
+    if start_marker not in data or end_marker not in data:
+        raise SystemExit(f"DarkPlaces {label} layout changed; refusing an unsafe patch")
+    start = data.index(start_marker)
+    end = data.index(end_marker, start) + len(end_marker)
+    region = data[start:end]
+    if not data[max(0, start - 40):start].endswith("#ifndef USE_GLES2\n"):
+        data = data[:start] + "#ifndef USE_GLES2\n" + region + "\n#endif // !USE_GLES2" + data[end:]
+    return data
 
-debug_start = "\t\t// set up debug output early"
-debug_end = "\t\t\tqglDebugMessageCallbackARB(GL_DebugOutputCallback, NULL);"
-if debug_start not in text or debug_end not in text:
-    raise SystemExit("DarkPlaces GL debug setup layout changed; refusing an unsafe patch")
-start = text.index(debug_start)
-end = text.index(debug_end, start) + len(debug_end)
-block = text[start:end]
-if not text[max(0, start - 32):start].endswith("#ifndef USE_GLES2\n"):
-    text = text[:start] + "#ifndef USE_GLES2\n" + block + "\n#endif // !USE_GLES2" + text[end:]
+# The callback and its setup use desktop-only ARB debug output symbols.
+text = guard_region(
+    text,
+    "static void GLAPIENTRY GL_DebugOutputCallback(",
+    "\n#define BACKENDACTIVECHECK",
+    "GL debug callback",
+)
+# Include the closing brace of the if block; leaving it outside the guard breaks
+# the switch statement when compiling USE_GLES2.
+text = guard_region(
+    text,
+    "\t\t// set up debug output early",
+    "\t\t}\n\t\tCHECKGLERROR",
+    "GL debug setup",
+)
+
+# GL_BGRA is not defined by the GLES2 headers. Keep the desktop GL32 case only
+# in non-GLES builds; GLES2 uses the RGBA readback + channel swap below.
+text = guard_region(
+    text,
+    "\tcase RENDERPATH_GL32:\n\t\tCHECKGLERROR\n\t\tqglReadPixels(x, y, width, height, GL_BGRA, GL_UNSIGNED_BYTE, outpixels);CHECKGLERROR\n\t\tbreak;",
+    "\t\tbreak;",
+    "GL_BGRA readback",
+)
 
 source.write_text(text)
-print("Applied GLES2 guards to desktop-only GL debug callback/setup.")
+print("Applied GLES2 guards to desktop-only GL debug and BGRA readback code.")
 
-# snd_main.c also references the optional capturevideo member unconditionally.
-# That member is omitted from client_static_s when CONFIG_VIDEO_CAPTURE is off.
+# Optional capturevideo state is absent when CONFIG_VIDEO_CAPTURE is disabled.
 sound = root / "snd_main.c"
 sound_text = sound.read_text()
 old_cond = "if (!soundtimehack && snd_blocked && !cls.capturevideo.active)"
