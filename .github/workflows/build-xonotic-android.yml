@@ -59,8 +59,10 @@ jobs:
           set -euo pipefail
           source "$EMSDK/emsdk_env.sh"
           cd "$DP_ROOT"
+          python3 "$GITHUB_WORKSPACE/scripts/patch_darkplaces_wasm.py" "$DP_ROOT"
           make clean
-          make -j2 emscripten-standalone
+          # Video capture uses desktop GL 3.x PBO APIs unavailable in the GLES2/WebGL build.
+          make DP_VIDEO_CAPTURE=disabled -j2 emscripten-standalone
           test -s darkplaces-wasm.html
           ls -lh darkplaces-wasm.html
           
