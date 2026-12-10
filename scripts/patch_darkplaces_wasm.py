@@ -32,3 +32,20 @@ if not text[max(0, start - 32):start].endswith("#ifndef USE_GLES2\n"):
 
 source.write_text(text)
 print("Applied GLES2 guards to desktop-only GL debug callback/setup.")
+
+# snd_main.c also references the optional capturevideo member unconditionally.
+# That member is omitted from client_static_s when CONFIG_VIDEO_CAPTURE is off.
+sound = root / "snd_main.c"
+sound_text = sound.read_text()
+old_cond = "if (!soundtimehack && snd_blocked && !cls.capturevideo.active)"
+new_cond = """#ifdef CONFIG_VIDEO_CAPTURE
+\tif (!soundtimehack && snd_blocked && !cls.capturevideo.active)
+#else
+\tif (!soundtimehack && snd_blocked)
+#endif"""
+if old_cond in sound_text:
+    sound_text = sound_text.replace(old_cond, new_cond, 1)
+elif new_cond not in sound_text:
+    raise SystemExit("DarkPlaces snd_main.c capturevideo condition changed; refusing an unsafe patch")
+sound.write_text(sound_text)
+print("Guarded the optional capturevideo reference for WebAssembly.")
