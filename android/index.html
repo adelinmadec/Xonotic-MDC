@@ -6,6 +6,29 @@
 <meta name="theme-color" content="#050a12">
 <title>Xonotic · GeniOS Android</title>
 <link rel="stylesheet" href="touch.css">
+<script>
+/* Android WebView has no iOS-style window.webkit.messageHandlers bridge.
+   Provide a harmless no-op compatibility surface only when the host omitted it. */
+(function () {
+  try {
+    if (!window.webkit) {
+      Object.defineProperty(window, "webkit", {
+        configurable: true,
+        value: { messageHandlers: new Proxy({}, {
+          get: function () { return { postMessage: function () {} }; }
+        }) }
+      });
+    } else if (!window.webkit.messageHandlers) {
+      Object.defineProperty(window.webkit, "messageHandlers", {
+        configurable: true,
+        value: new Proxy({}, {
+          get: function () { return { postMessage: function () {} }; }
+        })
+      });
+    }
+  } catch (_) {}
+})();
+</script>
 </head>
 <body>
 <div id="loading"><div class="logo">XONOTIC</div><p>PRÉPARATION DU MOTEUR 3D…</p><small>Version Android expérimentale · GeniOS MDC</small></div>
