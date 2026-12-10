@@ -1,4 +1,5 @@
 name: Build Xonotic Android MDC
+# GLES2 WebAssembly build excludes desktop-only GL debug and video-capture paths.
 
 on:
   push:
