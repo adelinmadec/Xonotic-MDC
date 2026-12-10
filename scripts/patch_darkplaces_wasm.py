@@ -14,7 +14,7 @@ callback_start = "static void GLAPIENTRY GL_DebugOutputCallback("
 callback_end = "\n#define BACKENDACTIVECHECK"
 if callback_start not in text or callback_end not in text:
     raise SystemExit("DarkPlaces GL debug callback layout changed; refusing an unsafe patch")
-start = text.index(callbackback_start) if False else text.index(callback_start)
+start = text.index(callback_start)
 end = text.index(callback_end, start)
 callback = text[start:end]
 if not callback.startswith("#ifndef USE_GLES2"):
