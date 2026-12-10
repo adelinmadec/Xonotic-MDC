@@ -37,29 +37,33 @@ jobs:
           mkdir -p build/unpacked
           unzip -q build/xonotic-0.8.6.zip -d build/unpacked
 
-      - name: Stage Xonotic assets for the embedded WebAssembly runtime
+      - name: Fetch WebAssembly-capable DarkPlaces engine and stage Xonotic data
         shell: bash
         run: |
           set -euo pipefail
           GAME_ROOT="$(dirname "$(find "$PWD/build/unpacked" -name xonotic-linux-sdl.sh -print -quit)")"
-          DP_ROOT="$(find "$GAME_ROOT" -type f -iname makefile -path '*/darkplaces/makefile' -printf '%h\n' -quit)"
           test -n "$GAME_ROOT"
-          test -n "$DP_ROOT"
           test -d "$GAME_ROOT/data"
-          mkdir -p "$DP_ROOT/wasm/preload/xonotic/data"
-          cp "$GAME_ROOT"/data/*.pk3 "$DP_ROOT/wasm/preload/xonotic/data/"
-          echo "GAME_ROOT=$GAME_ROOT" >> "$GITHUB_ENV"
+          git clone --depth 1 https://github.com/DarkPlacesEngine/darkplaces.git build/darkplaces
+          DP_ROOT="$PWD/build/darkplaces"
+          test -f "$DP_ROOT/makefile.inc"
+          test -d "$DP_ROOT/wasm"
+          mkdir -p "$DP_ROOT/wasm/preload/xonotic"
+          cp "$GAME_ROOT"/data/*.pk3 "$DP_ROOT/wasm/preload/xonotic/"
           echo "DP_ROOT=$DP_ROOT" >> "$GITHUB_ENV"
-
+          echo "Staged $(find "$DP_ROOT/wasm/preload/xonotic" -maxdepth 1 -name '*.pk3' | wc -l) Xonotic PK3 files"
+      
       - name: Compile standalone Xonotic WebAssembly engine
+        shell: bash
         run: |
-          set -e
+          set -euo pipefail
           source "$EMSDK/emsdk_env.sh"
           cd "$DP_ROOT"
-          make clean || true
-          make -j2 DP_MAKE_TARGET=wasm emscripten-standalone
-          find . -maxdepth 3 -type f \( -name '*wasm*.html' -o -name '*wasm*.js' -o -name '*.wasm' \) -print
-
+          make clean
+          make -j2 emscripten-standalone
+          test -s darkplaces-wasm.html
+          ls -lh darkplaces-wasm.html
+          
       - name: Package and validate Android-friendly MDC
         run: |
           python3 -m py_compile scripts/build_android_mdc.py scripts/test_android_mdc.py
