@@ -39,7 +39,7 @@ jobs:
           test -s EBOOT.PBP
           mkdir -p build
           mv EBOOT.PBP build/EBOOT.PBP
-          file build/EBOOT.PBP
+          test "$(wc -c < build/EBOOT.PBP)" -gt 1000
           sha512sum build/EBOOT.PBP > build/EBOOT.PBP.sha512
 
       - name: Upload PSP smoke-test artifact (not the game)
