@@ -1,39 +1,30 @@
 # Xonotic PSP port workspace
 
-This is a native PSP porting workspace, not a repackaging of the desktop executable.
+This branch is a native PSP porting workspace, not a repackaging of the desktop executable.
 
-## Upstream source of truth
+## Official upstream source
 
-The port now acquires source through the official Xonotic superproject:
+The acquisition workflow uses the official Xonotic superproject at https://gitlab.com/xonotic/xonotic and its own `./all update -l best` tool. It retrieves the matching DarkPlaces engine, Xonotic gamecode/data, `d0_blind_id`, and `gmqcc`, and records exact revisions. Optional maps/music/editor/website/statistics repositories are disabled during the initial porting phase.
 
-- Xonotic superproject: https://gitlab.com/xonotic/xonotic
-- DarkPlaces engine: fetched by the superproject's own `./all` tool
-- Xonotic gamecode and core data: `data/xonotic-data.pk3dir`
-- Required build dependencies: `d0_blind_id` and `gmqcc`
+## Implemented and verified so far
 
-The workflow deliberately uses `./all update -l best` rather than independently guessing repository URLs or mixing unrelated forks. It disables optional map/music/editor/website/statistics repositories during the initial engine and gamecode port audit. Exact upstream commit IDs are saved in the workflow artifact.
+- PSPSDK toolchain smoke-test PBP.
+- Official Xonotic source acquisition and source audit of the actual DarkPlaces checkout.
+- Initial PSP platform boundary in `psp_platform.c/.h`: timer, analog/button input, file open/read/write/seek/close, and free-memory query.
+- The boundary is compiled into the PSP test EBOOT by CI.
 
-## Verified milestones
+## Not yet implemented
 
-- PSPSDK smoke-test PBP: builds successfully. It is only a toolchain test, not the game.
-- Official Xonotic source acquisition: configured in `.github/workflows/psp-source-audit.yml`.
-- DarkPlaces compatibility audit: runs against the acquired upstream engine checkout.
-- Native PSP engine port: not yet implemented.
-- Playable Xonotic PBP / ISO: not yet available.
+This is not yet a DarkPlaces engine port. These wrappers are not wired into DarkPlaces' system, filesystem, input, or host layers. There is no PSP GU renderer, sound backend, engine startup integration, or playable map. The generated EBOOT remains a platform-layer test, not Xonotic.
 
-## Why the port is substantial
+## Required milestones
 
-DarkPlaces currently uses desktop platform layers and modern rendering/audio/input dependencies. PSP requires a dedicated platform backend, PSP GU renderer path, controller mapping, audio output, filesystem integration, memory-aware asset loading and threading changes. Simply changing compiler flags or renaming a desktop binary cannot produce a PSP game.
-
-## Required implementation milestones
-
-1. Acquire and pin upstream source revisions.
-2. Map engine dependencies and identify desktop-only assumptions.
-3. Implement PSP platform services (startup, timing, memory, files, input, audio, threads).
-4. Implement/adapt a renderer for PSP GU and supported texture/shader features.
-5. Build a minimal engine executable and boot a test map in PPSSPP.
-6. Integrate Xonotic gamecode and a legally distributable game-data set.
-7. Validate menus, maps, movement, weapons, bots/offline play, audio, saving and stability.
-8. Package the tested result as PSP homebrew `EBOOT.PBP`. An ISO is only appropriate if a real PSP disc layout is actually created; a PBP must never be renamed to ISO.
+1. Pin upstream source revisions and audit desktop-only dependencies.
+2. Complete PSP platform services and integrate them into DarkPlaces.
+3. Implement/adapt a renderer for PSP GU and supported texture/shader features.
+4. Build a native engine executable and boot a test map in PPSSPP.
+5. Integrate Xonotic gamecode and a PSP-sized content set.
+6. Validate menus, maps, movement, weapons, bots/offline play, audio, saving and stability.
+7. Package the tested result as PSP homebrew `EBOOT.PBP`. An ISO requires a real PSP disc layout; never rename a PBP to ISO.
 
 The `main` branch and its GeniOS `.MDC` packaging pipeline remain separate.
