@@ -34,7 +34,9 @@ jobs:
           export PATH="$PSPDEV/bin:$PATH"
           make clean || true
           make
-          test -s build/EBOOT.PBP
+          test -s EBOOT.PBP
+          mkdir -p build
+          mv EBOOT.PBP build/EBOOT.PBP
           file build/EBOOT.PBP
           sha512sum build/EBOOT.PBP > build/EBOOT.PBP.sha512
 
