@@ -1,28 +1,41 @@
 # Xonotic PSP port workspace
 
-This directory is the first native PSP target workspace. The current program is **only a PSPSDK toolchain smoke test**, not Xonotic and not a playable game. It verifies that the selected compiler can produce a valid PSP homebrew PBP before the engine port begins.
+This directory is the native PSP port workspace. The existing toolchain test only proves that PSPSDK can package a small homebrew program; it is **not Xonotic**.
 
-## Build locally
+## Current verified milestone
 
-Use the official PSPDEV toolchain (https://github.com/pspdev/pspdev):
+- PSPSDK smoke-test PBP: builds successfully.
+- DarkPlaces compatibility audit: automated source inventory is being added.
+- Actual Xonotic engine port: not yet implemented.
+- Playable game / final ISO: not yet available.
+
+## Run the source audit
+
+The workflow `.github/workflows/psp-source-audit.yml` clones the public upstream DarkPlaces source, records the exact source revision, inventories platform API references, and publishes a JSON report.
+
+Locally:
 
 ```sh
-export PSPDEV=/path/to/pspdev
-export PATH="$PSPDEV/bin:$PATH"
-cd psp
-make
+git clone --depth 1 https://github.com/xonotic/darkplaces.git upstream-darkplaces
+git -C upstream-darkplaces rev-parse HEAD
+python3 psp/tools/audit_darkplaces.py upstream-darkplaces > darkplaces-psp-audit.json
 ```
 
-Expected output: `EBOOT.PBP` (the CI workflow moves it into `build/EBOOT.PBP` for artifact upload).
+The report is a textual dependency inventory, not proof of PSP compatibility. It is used to prioritize the real port work.
 
-## Port milestones
+## Required port milestones
 
-1. Toolchain smoke test: compile and package a minimal PSP application.
-2. Engine source audit: identify all platform, renderer, audio, input, threading, filesystem and memory dependencies in the exact Xonotic/DarkPlaces source revision.
-3. PSP platform layer: replace desktop SDL/OS dependencies with PSPDEV APIs or a verified PSP-compatible SDL port.
-4. Minimal engine boot: initialize video, input, filesystem and audio; load a tiny test map.
-5. Xonotic game data: package a legally redistributable, memory-budgeted content set and boot the actual Xonotic game code.
-6. Playability: controls, weapons, bots, offline match, audio, save/config, stability and performance tested in PPSSPP.
-7. Disc image: only after the actual game is playable, construct and validate a PSP-compatible ISO layout.
+1. PSPSDK toolchain and executable startup.
+2. DarkPlaces source audit and exact revision tracking.
+3. PSP platform layer for timing, threads, filesystem, input, audio and networking.
+4. Renderer adaptation to PSP GU / supported hardware features.
+5. Engine boot and a minimal test map.
+6. Xonotic game code and a deliberately reduced, legally redistributable data set.
+7. PPSSPP validation: menu, level rendering, movement, aiming, weapons, bots/offline match, audio, saving and stability.
+8. Only after a working game PBP passes those tests, assess whether a PSP-compatible ISO layout is needed.
 
-No step may label the smoke-test PBP as Xonotic. No placeholder ISO is generated. The final ISO job must require a real game payload and fail if the engine/game validation marker is missing.
+## Important output distinction
+
+PPSSPP runs PSP homebrew from `PSP/GAME/<folder>/EBOOT.PBP`. A PSP ISO is a disc image and is not produced by renaming a PBP. No placeholder ISO or renamed desktop executable will be published as a game.
+
+The `main` branch and its GeniOS `.MDC` packaging workflow are kept separate from this PSP port branch.
