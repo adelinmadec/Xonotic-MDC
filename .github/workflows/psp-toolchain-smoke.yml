@@ -1,0 +1,49 @@
+name: PSP toolchain smoke test
+
+on:
+  push:
+    branches: [psp-porting]
+    paths:
+      - "psp/**"
+      - ".github/workflows/psp-toolchain-smoke.yml"
+  pull_request:
+    branches: [psp-porting]
+    paths:
+      - "psp/**"
+      - ".github/workflows/psp-toolchain-smoke.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-psp-homebrew:
+    runs-on: ubuntu-24.04
+    container:
+      image: ghcr.io/pspdev/pspdev:latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build PSP smoke-test PBP
+        working-directory: psp
+        shell: bash
+        run: |
+          set -euxo pipefail
+          test -n "${PSPDEV:-}"
+          export PATH="$PSPDEV/bin:$PATH"
+          make clean || true
+          make
+          test -s build/EBOOT.PBP
+          file build/EBOOT.PBP
+          sha512sum build/EBOOT.PBP > build/EBOOT.PBP.sha512
+
+      - name: Upload PSP smoke-test artifact (not the game)
+        uses: actions/upload-artifact@v4
+        with:
+          name: psp-toolchain-smoke-test-not-xonotic
+          path: |
+            psp/build/EBOOT.PBP
+            psp/build/EBOOT.PBP.sha512
+          if-no-files-found: error
+          retention-days: 14
