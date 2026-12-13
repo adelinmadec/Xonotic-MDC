@@ -32,6 +32,8 @@ jobs:
           set -euxo pipefail
           test -n "${PSPDEV:-}"
           export PATH="$PSPDEV/bin:$PATH"
+          export PSPSDK="${PSPSDK:-$PSPDEV/psp/sdk}"
+          test -f "$PSPSDK/lib/build.mak"
           make clean || true
           make
           test -s EBOOT.PBP
