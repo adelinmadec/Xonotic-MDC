@@ -13,7 +13,7 @@ cd psp
 make
 ```
 
-Expected output: `build/EBOOT.PBP`.
+Expected output: `EBOOT.PBP` (the CI workflow moves it into `build/EBOOT.PBP` for artifact upload).
 
 ## Port milestones
 
